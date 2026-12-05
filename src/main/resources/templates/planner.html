@@ -53,13 +53,13 @@
 
         <!-- Cards waiting to be placed. Dropping a card here takes it off its day. -->
         <div class="unplaced-lane" data-drop data-day="" data-person="">
-            <h3 class="lane-title">Not placed yet <span class="hint">drag each card onto a day</span></h3>
+            <h3 class="lane-title">Not placed yet <span class="hint">drag a serving onto a day</span></h3>
             <div class="lane-cards">
                 <th:block th:each="card : ${week.unplaced()}">
                     <div th:replace="~{fragments/planner-picker :: card(${card}, null, null)}"></div>
                 </th:block>
                 <p class="hint" th:if="${#lists.isEmpty(week.unplaced())}">
-                    Added recipes show up here, one card per serving.
+                    Added recipes show up here, one card per recipe.
                 </p>
             </div>
         </div>
@@ -107,7 +107,7 @@
             <h2>Add recipes</h2>
             <button type="button" class="dialog-close" data-close-dialog aria-label="Close">&times;</button>
         </div>
-        <p class="hint">Each serving becomes one card. Drag the cards onto the days afterwards.</p>
+        <p class="hint">Drag the servings onto the days afterwards, one at a time.</p>
 
         <div th:replace="~{fragments/planner-picker :: week-picker(${plannerWeeks})}"></div>
 

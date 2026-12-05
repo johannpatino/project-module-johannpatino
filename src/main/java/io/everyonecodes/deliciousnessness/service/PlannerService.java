@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -226,20 +227,34 @@ public class PlannerService {
     }
 
     // Puts the card into its column at the position given, then numbers the whole column top to bottom.
+    // A serving of a recipe already in the column joins that stack, wherever it was dropped.
     private void placeInColumn(PlannerEntry card, Integer position) {
         List<PlannerEntry> column = columnOf(card.getWeek(), card.getDayOfWeek(), card.getPerson()).stream()
                 .filter(other -> !other.getId().equals(card.getId()))
                 .collect(Collectors.toCollection(ArrayList::new));
         int index = position == null ? column.size() : Math.max(0, Math.min(position, column.size()));
+        for (int i = 0; i < column.size(); i++) {
+            if (column.get(i).getRecipe().getId().equals(card.getRecipe().getId())) index = i + 1;
+        }
         column.add(index, card);
         renumber(column);
     }
 
     private List<PlannerEntry> columnOf(PlannerWeek week, DayOfWeek day, PlannerPerson person) {
-        return plannerEntryRepository.findAllByWeekIdOrderByIdAsc(week.getId()).stream()
+        return stacks(plannerEntryRepository.findAllByWeekIdOrderByIdAsc(week.getId()).stream()
                 .filter(card -> card.getDayOfWeek() == day && card.getPerson() == person)
                 .sorted(BY_POSITION)
+                .toList())
+                .stream()
+                .flatMap(List::stream)
                 .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    // The servings of each recipe together, in the order the recipes first appear.
+    private static Collection<List<PlannerEntry>> stacks(List<PlannerEntry> cards) {
+        return cards.stream()
+                .collect(Collectors.groupingBy(card -> card.getRecipe().getId(), LinkedHashMap::new, Collectors.toList()))
+                .values();
     }
 
     private static void renumber(List<PlannerEntry> column) {
@@ -314,24 +329,27 @@ public class PlannerService {
                         cardsOf(cards, day, PlannerPerson.ELA),
                         cardsOf(cards, day, PlannerPerson.JOHANN)))
                 .toList();
-        List<PlannerEntryDto> unplaced = cards.stream()
+        List<PlannerEntryDto> unplaced = stackedCards(cards.stream()
                 .filter(card -> card.getDayOfWeek() == null)
-                .map(this::cardOf)
-                .toList();
+                .toList());
         return new PlannerWeekDto(week.getId(), week.getStartDate(), days, unplaced);
     }
 
     private List<PlannerEntryDto> cardsOf(List<PlannerEntry> cards, DayOfWeek day, PlannerPerson person) {
-        return cards.stream()
+        return stackedCards(cards.stream()
                 .filter(card -> card.getDayOfWeek() == day && card.getPerson() == person)
                 .sorted(BY_POSITION)
-                .map(this::cardOf)
-                .toList();
+                .toList());
     }
 
-    private PlannerEntryDto cardOf(PlannerEntry card) {
-        Recipe recipe = card.getRecipe();
-        return new PlannerEntryDto(card.getId(), recipe.getId(), recipe.getRecipeName(), recipe.getImageUrl());
+    private List<PlannerEntryDto> stackedCards(List<PlannerEntry> cards) {
+        return stacks(cards).stream().map(this::cardOf).toList();
+    }
+
+    private PlannerEntryDto cardOf(List<PlannerEntry> stack) {
+        Recipe recipe = stack.get(0).getRecipe();
+        return new PlannerEntryDto(stack.stream().map(PlannerEntry::getId).toList(),
+                recipe.getId(), recipe.getRecipeName(), recipe.getImageUrl());
     }
 
     private static boolean isUpcoming(PlannerWeek week) {

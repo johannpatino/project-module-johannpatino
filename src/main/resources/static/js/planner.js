@@ -52,9 +52,19 @@
         const grip = event.target.closest('[data-grip]');
         if (!grip || event.button !== 0) return;
 
-        const card = grip.closest('[data-card]');
+        let card = grip.closest('[data-card]');
         const rect = card.getBoundingClientRect();
         const container = containerOf(card.closest('[data-drop]'));
+
+        // From a stack, only one serving is picked up. The rest stay where they are.
+        const ids = idsOf(card);
+        if (ids.length > 1) {
+            const one = card.cloneNode(true);
+            setIds(card, ids.slice(0, -1));
+            setIds(one, ids.slice(-1));
+            card.after(one);
+            card = one;
+        }
 
         const ghost = card.cloneNode(true);
         ghost.classList.add('card-ghost');
@@ -69,6 +79,7 @@
         card.style.display = 'none';
 
         const index = cardsIn(container).indexOf(card);
+        const servingsBefore = cardsIn(container).slice(0, index).reduce((sum, other) => sum + idsOf(other).length, 0);
         drag = {
             card,
             ghost,
@@ -79,6 +90,7 @@
             origin: {
                 container,
                 index,
+                position: servingsBefore,
                 week: card.closest('[data-week-id]').dataset.weekId,
                 day: card.dataset.day || '',
                 person: card.dataset.person || '',
@@ -86,7 +98,8 @@
             target: { container, index },
         };
         lastPointer = event;
-        grip.setPointerCapture(event.pointerId);
+        // The body takes the pointer: the grab bar of a split-off serving is hidden while it is held.
+        document.body.setPointerCapture(event.pointerId);
         placeGhost(event);
         startAutoScroll();
         event.preventDefault();
@@ -130,6 +143,20 @@
     // The cards directly in a container, top to bottom (the empty slot is not a card).
     function cardsIn(container) {
         return [...container.children].filter(child => child.matches('[data-card]'));
+    }
+
+    // The planner entries in a card, one per serving.
+    function idsOf(card) {
+        return card.dataset.entryIds.split(',');
+    }
+
+    function setIds(card, ids) {
+        card.dataset.entryIds = ids.join(',');
+        const badge = card.querySelector('[data-count]');
+        badge.textContent = '×' + ids.length;
+        badge.hidden = ids.length < 2;
+        const form = card.querySelector('.card-remove-form');
+        form.setAttribute('action', form.getAttribute('action').replace(/\d+(?=\/delete)/, ids[ids.length - 1]));
     }
 
     // A card's middle, without the offset of an animation it may be playing.
@@ -200,8 +227,10 @@
         // The card takes the slot's place, and the place it ends up in is read from the page.
         const container = current.slot.parentElement;
         const children = [...container.children];
+        // Counted in servings, since that is what the server keeps in order.
         const position = children.slice(0, children.indexOf(current.slot))
-            .filter(child => child.matches('[data-card]') && child !== current.card).length;
+            .filter(child => child.matches('[data-card]') && child !== current.card)
+            .reduce((sum, child) => sum + idsOf(child).length, 0);
         current.slot.replaceWith(current.card);
         current.card.style.display = '';
 
@@ -214,13 +243,20 @@
         };
         current.card.dataset.day = to.day;
         current.card.dataset.person = to.person;
+        const entryId = idsOf(current.card)[0];
+        const stack = cardsIn(container).find(card => card !== current.card
+            && card.dataset.recipeId === current.card.dataset.recipeId);
+        if (stack) {
+            setIds(stack, [...idsOf(stack), entryId]);
+            current.card.remove();
+        }
         updateHint(container);
         updateHint(current.origin.container);
 
         const { origin } = current;
-        const sameSpot = to.week === origin.week && to.day === origin.day && to.person === origin.person
-            && position === origin.index;
-        if (!sameSpot) saveMove(current.card.dataset.entryId, to);
+        const sameColumn = to.week === origin.week && to.day === origin.day && to.person === origin.person;
+        const sameSpot = sameColumn && (stack || position === origin.position);
+        if (!sameSpot) saveMove(entryId, to);
     }
 
     // Sends one move to the server. Moves wait for the one before them, so the server gets them in order.
@@ -260,8 +296,30 @@
         button.addEventListener('click', () => button.closest('dialog').close());
     });
 
-    // The Nutrition button under a day: the totals are fetched when it is clicked, not on page load.
+    // "Add to planner" stays disabled until at least one week and one recipe are chosen.
+    document.querySelectorAll('[data-planner-form]').forEach(form => {
+        form.addEventListener('change', () => refreshSubmit(form));
+        refreshSubmit(form);
+    });
+
+    function refreshSubmit(form) {
+        if (!form) return;
+        const weeks = checkedCount(form, 'weekIds');
+        const recipes = checkedCount(form, 'recipeIds');
+        form.querySelector('[data-submit-planner]').disabled = weeks === 0 || recipes === 0;
+    }
+
+    // Checkboxes count only when ticked. Hidden fields (one week, or the recipe page's recipe) always count.
+    function checkedCount(form, name) {
+        return [...form.querySelectorAll(`[name="${name}"]`)]
+            .filter(input => input.type !== 'checkbox' || input.checked).length;
+    }
+
+    // Everything below is for the planner page only. The recipe and shopping list pages load this file too.
     const dayDialog = document.getElementById('day-nutrition-dialog');
+    if (!dayDialog) return;
+
+    // The Nutrition button under a day: the totals are fetched when it is clicked, not on page load.
     const dayBody = dayDialog.querySelector('[data-day-nutrition-body]');
 
     // Fetches the day's nutrition (or sends a change that answers with it) and shows it in the popup.
@@ -451,25 +509,6 @@
         extraUnit.innerHTML = '';
         all.forEach(unit => extraUnit.add(new Option(unit === '' ? 'piece' : unit, unit)));
         extraUnit.selectedIndex = all.length > 2 ? 2 : 0;
-    }
-
-    // "Add to planner" stays disabled until at least one week and one recipe are chosen.
-    document.querySelectorAll('[data-planner-form]').forEach(form => {
-        form.addEventListener('change', () => refreshSubmit(form));
-        refreshSubmit(form);
-    });
-
-    function refreshSubmit(form) {
-        if (!form) return;
-        const weeks = checkedCount(form, 'weekIds');
-        const recipes = checkedCount(form, 'recipeIds');
-        form.querySelector('[data-submit-planner]').disabled = weeks === 0 || recipes === 0;
-    }
-
-    // Checkboxes count only when ticked. Hidden fields (one week, or the recipe page's recipe) always count.
-    function checkedCount(form, name) {
-        return [...form.querySelectorAll(`[name="${name}"]`)]
-            .filter(input => input.type !== 'checkbox' || input.checked).length;
     }
 
     // Live filtering of the recipe picker. Only the planner page has one.

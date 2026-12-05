@@ -1023,7 +1023,7 @@ dialog.planner-dialog {
 
 .lane-cards .card { width: 9.5rem; }
 
-/* One card: one serving of a recipe. */
+/* One card: the servings of one recipe in one place. */
 .card {
     position: relative;
     display: flex;
@@ -1089,7 +1089,21 @@ dialog.planner-dialog {
     overflow-wrap: anywhere;
 }
 
-.card-remove-form { position: absolute; top: 0.35rem; right: 0.35rem; margin: 0; }
+.card-remove-form { position: absolute; top: 0.35rem; left: 0.35rem; margin: 0; }
+.card-count {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.35rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    pointer-events: none; /* a drag that starts on the bubble still reaches the grab bar */
+}
+.card-count[hidden] { display: none; }
 .card-remove {
     width: 1.5rem;
     height: 1.5rem;

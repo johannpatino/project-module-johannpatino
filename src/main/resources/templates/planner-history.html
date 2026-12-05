@@ -61,11 +61,11 @@
                           th:text="${#strings.capitalize(#strings.toLowerCase(day.day()))}">Monday</span>
                     <span th:unless="${#lists.isEmpty(day.ela())}">
                         <em>Ela</em>
-                        <th:block th:each="card, stat : ${day.ela()}"><a th:href="@{/recipes/{id}(id=${card.recipeId()})}" th:text="${card.recipeName()}">Recipe</a><th:block th:if="${!stat.last}">, </th:block></th:block>
+                        <th:block th:each="card, stat : ${day.ela()}"><a th:href="@{/recipes/{id}(id=${card.recipeId()})}" th:text="${card.count() > 1 ? card.recipeName() + ' ×' + card.count() : card.recipeName()}">Recipe</a><th:block th:if="${!stat.last}">, </th:block></th:block>
                     </span>
                     <span th:unless="${#lists.isEmpty(day.johann())}">
                         <em>Johann</em>
-                        <th:block th:each="card, stat : ${day.johann()}"><a th:href="@{/recipes/{id}(id=${card.recipeId()})}" th:text="${card.recipeName()}">Recipe</a><th:block th:if="${!stat.last}">, </th:block></th:block>
+                        <th:block th:each="card, stat : ${day.johann()}"><a th:href="@{/recipes/{id}(id=${card.recipeId()})}" th:text="${card.count() > 1 ? card.recipeName() + ' ×' + card.count() : card.recipeName()}">Recipe</a><th:block th:if="${!stat.last}">, </th:block></th:block>
                     </span>
                 </li>
             </ul>

@@ -203,7 +203,7 @@
 <dialog id="planner-day-dialog" class="modal" th:if="${canEdit}">
     <form th:action="@{/planner/add}" method="post" data-planner-form data-add-in-place>
         <h2>Add to weekly planner</h2>
-        <p th:text="|Each serving becomes one card. Pick the weeks to add ${recipe.recipeName()} to.|">Which weeks?</p>
+        <p th:text="|Pick the weeks to add ${recipe.recipeName()} to.|">Which weeks?</p>
 
         <input type="hidden" name="recipeIds" th:value="${recipe.id()}">
         <div th:replace="~{fragments/planner-picker :: week-picker(${plannerWeeks})}"></div>
