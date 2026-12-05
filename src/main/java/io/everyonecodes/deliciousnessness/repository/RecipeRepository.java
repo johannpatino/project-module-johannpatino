@@ -44,15 +44,6 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     List<Long> findIdsByAllCategories(@Param("categoryIds") Collection<Long> categoryIds, @Param("requiredCount") long requiredCount);
 
     @Query("""
-            SELECT r.id FROM Recipe r
-            JOIN r.seasons s
-            WHERE s IN :seasons
-            GROUP BY r.id
-            HAVING COUNT(DISTINCT s) = :requiredCount
-            """)
-    List<Long> findIdsByAllSeasons(@Param("seasons") Collection<Season> seasons, @Param("requiredCount") long requiredCount);
-
-    @Query("""
             SELECT DISTINCT r.id FROM Recipe r
             JOIN r.seasons s
             WHERE s IN :seasons

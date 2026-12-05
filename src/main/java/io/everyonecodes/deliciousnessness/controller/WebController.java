@@ -63,9 +63,8 @@ public class WebController {
                        @RequestParam(required = false) List<Long> ingredients,
                        @RequestParam(required = false) List<Long> categories,
                        @RequestParam(required = false) List<Season> seasons,
-                       @RequestParam(required = false) String seasonMatch,
                        Model model) {
-        populateSearchModel(q, ingredients, categories, seasons, "any".equals(seasonMatch), model);
+        populateSearchModel(q, ingredients, categories, seasons, model);
         return "index";
     }
 
@@ -74,16 +73,14 @@ public class WebController {
                                @RequestParam(required = false) List<Long> ingredients,
                                @RequestParam(required = false) List<Long> categories,
                                @RequestParam(required = false) List<Season> seasons,
-                               @RequestParam(required = false) String seasonMatch,
                                Model model) {
-        populateSearchModel(q, ingredients, categories, seasons, "any".equals(seasonMatch), model);
+        populateSearchModel(q, ingredients, categories, seasons, model);
         return "index :: results";
     }
 
     private void populateSearchModel(String q, List<Long> ingredients, List<Long> categories,
-                                     List<Season> seasons, boolean anySeason, Model model) {
-        model.addAttribute("recipes", recipeService.search(q, ingredients, categories, seasons, anySeason));
-        model.addAttribute("anySeason", anySeason);
+                                     List<Season> seasons, Model model) {
+        model.addAttribute("recipes", recipeService.search(q, ingredients, categories, seasons));
         model.addAttribute("allCategories", categoryService.findAll());
         model.addAttribute("seasons", Season.values());
         model.addAttribute("q", q);
@@ -111,7 +108,7 @@ public class WebController {
         Long yetToTryId = categoryService.findIdByName(YET_TO_TRY).orElse(null);
         List<RecipeSummaryDto> seasonal = yetToTryId == null
                 ? List.of()
-                : recipeService.search(null, null, List.of(yetToTryId), seasons, true);
+                : recipeService.search(null, null, List.of(yetToTryId), seasons);
 
         model.addAttribute("currentSeasons", seasons);
         model.addAttribute("seasonLabel", seasons.stream().map(Season::label).collect(Collectors.joining(" & ")));

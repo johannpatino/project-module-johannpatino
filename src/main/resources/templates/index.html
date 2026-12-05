@@ -20,9 +20,6 @@
     <a class="brand" href="/recipes"><img th:src="@{/icons/logo.svg}" alt="" width="32" height="32">Deliciousnessness</a>
 
     <form method="get" action="/recipes" class="filters">
-        <!-- Keeps "either season" when the list came from a front page "Show all" link. -->
-        <input type="hidden" name="seasonMatch" value="any" th:if="${anySeason}">
-
         <div class="searchbar">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
                 <circle cx="11" cy="11" r="7"></circle>
@@ -100,7 +97,7 @@
                             <p class="section-sub">Yet to try</p>
                         </div>
                         <a class="btn" th:if="${seasonalTotal > 8}"
-                           th:href="@{/recipes(seasons=${currentSeasons},categories=${yetToTryId},seasonMatch='any')}"
+                           th:href="@{/recipes(seasons=${currentSeasons},categories=${yetToTryId})}"
                            th:text="|Show all ${seasonalTotal} &rarr;|">Show all</a>
                     </div>
 
@@ -129,7 +126,6 @@
             <th:block th:unless="${showSections}">
                 <div class="results-head">
                     <h1 th:text="${#strings.isEmpty(q)} ? 'All recipes' : |Results for “${q}”|">All recipes</h1>
-                    <p class="section-sub" th:if="${anySeason}">Recipes in either season.</p>
                     <p class="results-count"
                        th:text="${#lists.size(recipes)} + (${#lists.size(recipes)} == 1 ? ' recipe' : ' recipes')">0 recipes</p>
                 </div>
